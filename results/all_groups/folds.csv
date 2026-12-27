@@ -1,0 +1,6 @@
+fold,n,selected,cutoff,f1_before,f1_after
+1,133,XGB SMOTENC,0.36,0.48852479,0.52810335
+2,133,XGB weighted,argmax,0.45580808,0.45580808
+3,132,Logistic,0.31,0.37364499,0.41235335
+4,132,XGB weighted,argmax,0.49259259,0.49259259
+5,132,Logistic,0.27,0.43021166,0.46424430
