@@ -1,5 +1,7 @@
 # Beyond Accuracy
 
+[![Test evaluation code](https://github.com/Yanxi6/beyond-accuracy/actions/workflows/test.yml/badge.svg)](https://github.com/Yanxi6/beyond-accuracy/actions/workflows/test.yml)
+
 **How much does a higher recall cost in false alarms?** This three-class machine learning project compares weighting, resampling and a probability cutoff on a small, imbalanced public dataset. It uses Python, scikit-learn, imbalanced-learn and XGBoost.
 
 Random Forest had the highest accuracy among six fixed approaches at **74.3%**, yet it missed all **39** examples of the smallest class. Weighted XGBoost detected 9, with 46 false alarms. Accuracy alone tells very little about that class.
@@ -7,6 +9,12 @@ Random Forest had the highest accuracy among six fixed approaches at **74.3%**, 
 ![Overall accuracy and class 2 recall for six approaches](results/accuracy-recall.png)
 
 [Read the executed notebook](Beyond_Accuracy.ipynb) · [See the results](results/all_groups/results.csv) · [Inspect the tests](tests/test_project.py)
+
+## Project motivation
+
+This project grew out of my individual university coursework on classification with the UCI Student Performance dataset. In that work I became interested in why a model with decent accuracy still caught only a small fraction of the smallest class (2 and 3 out of 6 in two coursework runs).
+
+I revisited the dataset independently to ask a sharper question: how do class weighting, SMOTENC resampling and decision thresholds trade minority-class detections against false alarms, and do the apparent gains survive stricter validation and different evaluation assumptions? The score bands and grouping idea come from that original coursework; the nested cross-validation, same-probability cutoff comparison, paired bootstrap intervals, sensitivity checks and tested package structure in this repository are my independent follow-up analysis designed to isolate what actually helps.
 
 ## Run it
 
@@ -33,6 +41,24 @@ The course project defines its own outcome from two ordinal ratings of reported 
 3. Choose by inner macro F1, breaking ties by class 2 recall, then lower log loss. The three XGBoost models use identical tree settings. Settings were fixed to isolate the imbalance treatments.
 4. For the selected model compare plain argmax with 46 cutoffs on inner predictions. Give class 2 priority at or above the chosen probability. Otherwise retain the most likely class. Prefer argmax on a tie, then the lower middle of the tied tested cutoffs.
 5. Refit on each outer training portion. Compare both rules on identical probabilities in the corresponding outer evaluation fold. Aggregate the predictions before calculating the final metrics.
+
+### Pipeline overview
+
+```mermaid
+flowchart TD
+    A[UCI Student Performance dataset: 1,044 records] --> B[Group by 13-attribute key into 662 groups]
+    B --> C[Create 3-class outcome and exclude rating columns]
+    C --> D[5-fold stratified outer CV: each group tested once]
+    D --> E[Inner 3-fold CV on outer training portion only]
+    E --> F[Compare 6 candidates by inner macro F1 and tie-breakers]
+    F --> G[Freeze model choice and cutoff from inner predictions]
+    G --> H[Refit on outer training data and predict outer test fold]
+    H --> I[Aggregate out-of-fold predictions across all groups]
+    I --> J[Metrics and confusion matrices]
+    I --> K[Paired bootstrap intervals for cutoff-rule differences]
+```
+
+Sensitivity analyses — removing the 11 ambiguous merge keys, or removing grades G1–G3 — are separate reruns of the nested cross-validation pipeline on modified inputs, not analyses of the aggregated predictions above.
 
 ## Results
 
